@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why Florida Owns Alabama's Coastline — GeoGlobe Pro Studio (ESRI HD • 9:16 • 60 FPS)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Playfair+Display:ital,wght@0,800;0,900;1,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ocean-base: #091833;
+      --panhandle-gold: #ffd600;
+      --spain-red: #e53935;
+      --britain-blue: #1e88e5;
+      --us-cyan: #29b6f6;
+      --alabama-green: #10b981;
+      --glass-bg: rgba(10, 18, 38, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.30);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #040710;
+      color: #ffffff;
+      font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    body.render-mode {
+      background: #000000;
+      display: block;
+      width: 1080px;
+      height: 1920px;
+    }
+
+    #viewport-shell {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: var(--ocean-base);
+      transform-origin: top center;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.84);
+    }
+
+    body.render-mode #viewport-shell {
+      transform: none !important;
+      box-shadow: none;
+    }
+
+    .layer {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+    }
+
+    /* ==================== MULTI-RES ESRI SATELLITE MAP CANVAS (2304x1792) ==================== */
+    #flat-map-layer {
+      background: var(--ocean-base);
+      perspective: 1200px;
+      opacity: 1;
+    }
+
+    #flat-tilt-wrap {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      transform-origin: 540px 770px;
+      will-change: transform;
+    }
+
+    #flat-camera {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2304px;
+      height: 1792px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    #map-tiles-wrap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2304px;
+      height: 1792px;
+      background: var(--ocean-base);
+      will-change: filter;
+    }
+
+    .tile-grid {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+
+    .tile-grid img {
+      position: absolute;
+      display: block;
+      image-rendering: auto;
+    }
+
+    #flat-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2304px;
+      height: 1792px;
+      overflow: visible;
+    }
+
+    /* ==================== MAP MOOD OVERLAYS ==================== */
+    #mood-parchment {
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 44%, rgba(215, 194, 158, 0.16) 0%, rgba(120, 88, 46, 0.44) 100%);
+      mix-blend-mode: multiply;
+      opacity: 0;
+    }
+
+    #mood-parchment-paper {
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(0deg, rgba(255, 240, 210, 0.03) 0px, rgba(255, 240, 210, 0.03) 2px, transparent 2px, transparent 6px),
+        radial-gradient(circle at 50% 42%, rgba(235, 210, 165, 0.16) 0%, rgba(45, 28, 12, 0.56) 100%);
+      opacity: 0;
+    }
+
+    #mood-blueprint {
+      pointer-events: none;
+      background-color: rgba(10, 36, 99, 0.70);
+      background-image:
+        linear-gradient(rgba(41, 182, 246, 0.22) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(41, 182, 246, 0.22) 2px, transparent 2px),
+        linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+      opacity: 0;
+    }
+
+    #mood-dark-matte {
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, rgba(12, 18, 34, 0.46) 0%, rgba(5, 9, 18, 0.86) 100%);
+      opacity: 0;
+    }
+
+    #tactical-grid {
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(41, 182, 246, 0.14) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(41, 182, 246, 0.14) 2px, transparent 2px);
+      background-size: 84px 84px;
+      opacity: 0;
+    }
+
+    /* ==================== 3D SHADED GLOBE RIG (SCENE 11 — ZERO OVERLAP Y: 410..1170) ==================== */
+    #globe-layer {
+      background: radial-gradient(circle at 50% 41%, #10264e 0%, #060b16 68%, #02040a 100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #globe-stars {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+
+    #globe-camera {
+      position: absolute;
+      top: 410px;
+      left: 160px;
+      width: 760px;
+      height: 760px;
+      transform-origin: 380px 380px;
+      will-change: transform;
+    }
+
+    #globe-sphere {
+      position: relative;
+      width: 760px;
+      height: 760px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #091d40;
+      box-shadow:
+        0 0 85px rgba(41, 182, 246, 0.46),
+        0 0 26px rgba(147, 197, 253, 0.36);
+    }
+
+    #globe-map-inner {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2304px;
+      height: 1792px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    #globe-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2304px;
+      height: 1792px;
+      overflow: visible;
+    }
+
+    #globe-shading {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 44%, rgba(4, 12, 32, 0.48) 76%, rgba(2, 6, 18, 0.88) 100%);
+      box-shadow: inset 18px 18px 46px rgba(147, 197, 253, 0.24), inset -34px -34px 70px rgba(0, 0, 0, 0.74);
+    }
+
+    #vignette {
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 42%, transparent 50%, rgba(3, 7, 18, 0.60) 100%);
+    }
+
+    /* ==================== HUD & TYPOGRAPHY (STRICT SAFE ZONE Y: 195 - 1310) ==================== */
+    #hud-layer { pointer-events: none; }
+
+    .badge-pill {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px 34px;
+      max-width: 980px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 3px solid var(--glass-border);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58);
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      opacity: 0;
+    }
+
+    .badge-red { background: var(--spain-red); border-color: #ffffff; color: #ffffff; }
+    .badge-gold { background: var(--panhandle-gold); border-color: #ffffff; color: #0b132b; }
+    .badge-green { background: #059669; border-color: #34d399; color: #ffffff; }
+    .badge-blue { background: var(--britain-blue); border-color: #ffffff; color: #ffffff; }
+    .badge-cyan { background: #0284c7; border-color: #7dd3fc; color: #ffffff; }
+
+    .serif-year {
+      position: absolute;
+      left: 540px;
+      top: 195px;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-weight: 900;
+      font-size: 104px;
+      line-height: 1;
+      letter-spacing: 4px;
+      color: #fff7e6;
+      text-shadow: 0 10px 30px rgba(0, 0, 0, 0.80), 0 0 24px rgba(215, 194, 158, 0.40);
+      opacity: 0;
+      white-space: nowrap;
+    }
+
+    .rubber-stamp {
+      position: absolute;
+      left: 540px;
+      padding: 18px 48px;
+      border: 9px solid #e53935;
+      border-radius: 16px;
+      color: #ff5252;
+      background: rgba(20, 6, 6, 0.80);
+      font-size: 66px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      box-shadow: 0 0 0 4px rgba(229, 57, 53, 0.35), 0 22px 60px rgba(0, 0, 0, 0.78);
+      opacity: 0;
+      white-space: nowrap;
+    }
+
+    /* Scene 1 */
+    #s1-top-pill { left: 540px; top: 205px; font-size: 36px; }
+    #s1-why-pill { left: 540px; top: 305px; font-size: 40px; }
+
+    /* Scene 2: 3 Slam Pillar Cards */
+    #s2-title { left: 540px; top: 205px; font-size: 38px; }
+    #s2-cards-col {
+      position: absolute;
+      left: 80px;
+      top: 325px;
+      width: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      opacity: 0;
+    }
+    .pillar-card {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      padding: 24px 34px;
+      border-radius: 26px;
+      background: rgba(11, 19, 43, 0.92);
+      border: 3px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+    }
+    .pillar-icon {
+      width: 90px;
+      height: 90px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 3px solid #ffffff;
+    }
+    .pillar-main { font-size: 38px; font-weight: 900; color: #ffffff; letter-spacing: 0.8px; }
+    .pillar-sub { font-size: 22px; font-weight: 700; color: #93c5fd; margin-top: 6px; }
+
+    /* Scene 3 & 4 */
+    #s3-sub-pill { left: 540px; top: 330px; font-size: 30px; }
+    #s4-sub-pill { left: 540px; top: 330px; font-size: 30px; }
+    #s4-stamp { top: 1170px; }
+
+    /* Scene 5 */
+    #s5-sub-pill { left: 540px; top: 330px; font-size: 32px; }
+    #s5-dispute-pill { left: 540px; top: 1175px; font-size: 38px; }
+
+    /* Scene 6: Blueprint Perdido River */
+    #s6-river-pill { left: 540px; top: 210px; font-size: 38px; }
+    #s6-split-row {
+      position: absolute;
+      left: 55px;
+      top: 1165px;
+      width: 970px;
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      opacity: 0;
+    }
+    .dir-box {
+      flex: 1;
+      padding: 20px 18px;
+      border-radius: 20px;
+      text-align: center;
+      font-weight: 900;
+      font-size: 24px;
+      border: 3px solid #ffffff;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+    }
+
+    /* Scene 7 */
+    #s7-rebel-pill { left: 540px; top: 210px; font-size: 34px; }
+    #s7-expand-pill { left: 540px; top: 315px; font-size: 30px; }
+
+    /* Scene 8: Treaty Document Card */
+    #s8-date-pill { left: 540px; top: 205px; font-size: 38px; }
+    #s8-treaty-card {
+      position: absolute;
+      left: 165px;
+      top: 315px;
+      width: 750px;
+      padding: 30px 40px;
+      border-radius: 24px;
+      background: linear-gradient(155deg, #f7ecd5 0%, #e5d0a6 100%);
+      border: 6px solid #7c5827;
+      color: #2c1c0b;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+      opacity: 0;
+    }
+    #s8-treaty-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 42px;
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 1px;
+      border-bottom: 3px solid rgba(124, 88, 39, 0.45);
+      padding-bottom: 12px;
+    }
+    #s8-treaty-body {
+      margin-top: 14px;
+      font-size: 24px;
+      font-weight: 800;
+      text-align: center;
+      color: #4a3114;
+    }
+    #s8-sig-svg { display: block; margin: 14px auto 0; }
+    #s8-stamp { top: 520px; font-size: 62px; }
+    #s8-effect-pill { left: 540px; top: 1175px; font-size: 36px; }
+
+    /* Scene 9: Alabama 22nd State */
+    #s9-state-pill { left: 540px; top: 210px; font-size: 40px; }
+    #s9-sub-pill { left: 540px; top: 318px; font-size: 28px; }
+
+    /* Scene 10: Milestone Timeline Strip */
+    #s10-timeline {
+      position: absolute;
+      left: 70px;
+      top: 205px;
+      width: 940px;
+      padding: 24px 30px;
+      border-radius: 26px;
+      background: var(--glass-bg);
+      border: 3px solid var(--glass-border);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      opacity: 0;
+    }
+    .tl-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 280px;
+    }
+    .tl-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #334155;
+      border: 4px solid #ffffff;
+    }
+    .tl-year { font-size: 34px; font-weight: 900; color: #94a3b8; }
+    .tl-label { font-size: 19px; font-weight: 800; color: #cbd5e1; text-align: center; }
+    #s10-panhandle-pill { left: 540px; top: 1175px; font-size: 34px; }
+
+    /* Scene 11: Summary Grid (Top) + 3D Globe (Middle) + Verdict (Bottom) — ZERO OVERLAP */
+    #s11-grid {
+      position: absolute;
+      left: 70px;
+      top: 195px;
+      width: 940px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      opacity: 0;
+    }
+    .sum-pill {
+      padding: 20px 18px;
+      border-radius: 20px;
+      background: var(--glass-bg);
+      border: 3px solid rgba(255, 214, 0, 0.72);
+      text-align: center;
+      font-size: 24px;
+      font-weight: 900;
+      color: #ffffff;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
+      opacity: 0;
+    }
+    #s11-verdict-row {
+      position: absolute;
+      left: 70px;
+      top: 1205px;
+      width: 940px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+      opacity: 0;
+    }
+    .verdict-box {
+      flex: 1;
+      padding: 22px 24px;
+      border-radius: 24px;
+      text-align: center;
+      font-size: 38px;
+      font-weight: 900;
+      border: 4px solid #ffffff;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68);
+    }
+
+    /* Subtitle Safe Zone Guide (Preview Only) */
+    #subtitle-safe-guide {
+      position: absolute;
+      left: 80px;
+      top: 1400px;
+      width: 920px;
+      height: 440px;
+      border: 4px dashed rgba(255, 214, 0, 0.75);
+      border-radius: 24px;
+      background: rgba(255, 214, 0, 0.08);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: #ffd600;
+      font-size: 30px;
+      font-weight: 800;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    #preview-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 10px 14px;
+      border-radius: 16px;
+      z-index: 999;
+      max-width: 96vw;
+    }
+    body.render-mode #preview-bar { display: none !important; }
+    #preview-bar button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #preview-bar button.alt { background: #334155; }
+    #time-slider { width: 185px; accent-color: #ffd600; }
+    #time-label { font-size: 13px; font-weight: 700; color: #ffd600; min-width: 80px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="viewport-shell">
+    <!-- ==================== FLAT SATELLITE MAP LAYER ==================== -->
+    <div id="flat-map-layer" class="layer">
+      <div id="flat-tilt-wrap">
+        <div id="flat-camera">
+          <div id="map-tiles-wrap">
+            <!-- Preloaded Multi-Resolution ESRI World Imagery Tiles (z=5 base + z=7 SE US + z=9 Gulf Coast) -->
+            <div id="esri-z5" class="tile-grid" style="width: 2304px; height: 1792px;"></div>
+            <div id="esri-z7" class="tile-grid" style="left: 1152px; top: 832px; width: 512px; height: 512px;"></div>
+            <div id="esri-z9" class="tile-grid" style="left: 1296px; top: 1008px; width: 128px; height: 96px;"></div>
+          </div>
+
+          <!-- EXACT WEB MERCATOR GEO-ANCHORED SVG OVERLAYS (2304x1792, z=5 origin tx=3, ty=9) -->
+          <svg id="flat-svg" viewBox="0 0 2304 1792">
+            <defs>
+              <filter id="glow-gold" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="2.5" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <filter id="glow-cyan" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="2.2" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <filter id="glow-fire" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="3.0" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <filter id="extrude-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.72" />
+              </filter>
+
+              <pattern id="spain-stripes" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                <rect width="10" height="10" fill="#e53935" />
+                <rect y="3.5" width="10" height="3.2" fill="#ffd600" />
+              </pattern>
+
+              <pattern id="britain-pattern" width="14" height="14" patternUnits="userSpaceOnUse">
+                <rect width="14" height="14" fill="#1e3a8a" />
+                <path d="M0 0 L14 14 M14 0 L0 14" stroke="#ffffff" stroke-width="2" />
+                <path d="M7 0 L7 14 M0 7 L14 7" stroke="#ffffff" stroke-width="3" />
+                <path d="M7 0 L7 14 M0 7 L14 7" stroke="#e53935" stroke-width="1.6" />
+              </pattern>
+            </defs>
+
+            <!-- 1803 Louisiana Purchase Polygon (Exact Mercator GPS) -->
+            <polygon
+              id="poly-louisiana"
+              points="756.6,509.3 1116.2,509.3 1177.6,543.7 1234.5,593.9 1268.6,721.6 1298.2,884.6 1252.7,1049.4 1300.5,1099.4 1193.5,1083.7 1189.0,982.1 1052.4,954.7 984.2,898.8 904.5,767.4 813.5,658.9 745.2,577.3"
+              fill="#29b6f6"
+              fill-opacity="0"
+              stroke="#ffffff"
+              stroke-width="2.4"
+              stroke-opacity="0"
+              filter="url(#extrude-shadow)"
+            />
+
+            <!-- Historical West Florida (1763-1810) -->
+            <polygon
+              id="poly-west-fl"
+              points="1252.7,1049.4 1393.8,1049.4 1394.2,1083.2 1379.0,1071.9 1359.6,1065.8 1336.4,1068.4 1316.4,1069.2 1289.1,1071.1 1277.7,1070.6 1253.8,1064.0"
+              fill="#1e88e5"
+              fill-opacity="0"
+              stroke="#ffffff"
+              stroke-width="1.6"
+              stroke-opacity="0"
+              filter="url(#extrude-shadow)"
+            />
+
+            <!-- Historical East Florida (1763-1821) -->
+            <polygon
+              id="poly-east-fl"
+              points="1393.8,1049.4 1397.0,1057.1 1457.0,1060.8 1474.3,1057.1 1480.2,1086.3 1495.0,1117.5 1506.9,1158.6 1501.9,1197.9 1482.5,1200.4 1466.6,1173.9 1447.3,1138.1 1445.0,1103.3 1417.7,1074.5 1394.2,1083.2"
+              fill="#3b82f6"
+              fill-opacity="0"
+              stroke="#ffffff"
+              stroke-width="1.6"
+              stroke-opacity="0"
+              filter="url(#extrude-shadow)"
+            />
+
+            <!-- 1810 West Florida Rebellion Expansion (West of Perdido River) -->
+            <polygon
+              id="poly-west-rebel"
+              points="1252.7,1049.4 1334.6,1049.4 1336.4,1068.4 1316.4,1069.2 1289.1,1071.1 1277.7,1070.6 1253.8,1064.0"
+              fill="#29b6f6"
+              fill-opacity="0"
+              stroke="#ffd600"
+              stroke-width="1.6"
+              stroke-opacity="0"
+            />
+
+            <!-- Modern Alabama Polygon (Exact Mercator GPS) -->
+            <polygon
+              id="poly-alabama"
+              points="1321.0,940.8 1379.9,941.1 1389.7,999.5 1396.3,1015.7 1393.8,1049.4 1334.6,1049.4 1336.4,1068.4 1316.6,1069.8 1314.8,1025.7 1323.2,943.9"
+              fill="#10b981"
+              fill-opacity="0"
+              stroke="#ffffff"
+              stroke-width="1.8"
+              stroke-opacity="0"
+              filter="url(#extrude-shadow)"
+            />
+
+            <!-- Modern Florida Full Polygon (Exact Mercator GPS) -->
+            <polygon
+              id="poly-florida"
+              points="1334.6,1049.4 1393.8,1049.4 1397.0,1057.1 1457.0,1060.8 1474.3,1057.1 1480.2,1086.3 1495.0,1117.5 1506.9,1158.6 1501.9,1197.9 1482.5,1200.4 1466.6,1173.9 1447.3,1138.1 1445.0,1103.3 1417.7,1074.5 1394.2,1083.2 1379.0,1071.9 1359.6,1065.8 1336.4,1068.4"
+              fill="#ffd600"
+              fill-opacity="0"
+              stroke="#ffffff"
+              stroke-width="2"
+              stroke-opacity="0"
+              filter="url(#extrude-shadow)"
+            />
+
+            <!-- Florida Panhandle Only Highlight -->
+            <polygon
+              id="poly-panhandle"
+              points="1334.6,1049.4 1393.8,1049.4 1397.0,1057.1 1417.7,1058.7 1417.7,1074.5 1394.2,1083.2 1379.0,1071.9 1359.6,1065.8 1336.4,1068.4"
+              fill="#ffd600"
+              fill-opacity="0"
+              stroke="#ffffff"
+              stroke-width="2.2"
+              stroke-opacity="0"
+              filter="url(#glow-gold)"
+            />
+
+            <!-- Spanish Sovereignty Stripes Overlay on Florida (Scene 9) -->
+            <polygon
+              id="poly-fl-spain-stripes"
+              points="1334.6,1049.4 1393.8,1049.4 1397.0,1057.1 1457.0,1060.8 1474.3,1057.1 1480.2,1086.3 1495.0,1117.5 1506.9,1158.6 1501.9,1197.9 1482.5,1200.4 1466.6,1173.9 1447.3,1138.1 1445.0,1103.3 1417.7,1074.5 1394.2,1083.2 1379.0,1071.9 1359.6,1065.8 1336.4,1068.4"
+              fill="url(#spain-stripes)"
+              fill-opacity="0"
+              stroke="#ffffff"
+              stroke-width="1.8"
+              stroke-opacity="0"
+            />
+
+            <!-- Glowing Lost Coastline Path (Perdido Bay -> Apalachicola Bay) -->
+            <path
+              id="coastline-glow"
+              d="M 1336.4 1068.4 L 1359.6 1065.8 L 1379.0 1071.9 L 1394.2 1083.2 L 1417.7 1074.5"
+              fill="none"
+              stroke="#ffd600"
+              stroke-width="3.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              filter="url(#glow-gold)"
+              opacity="0"
+            />
+
+            <!-- 1763 Apalachicola Split Line -->
+            <line
+              id="apalachicola-split"
+              x1="1394.9" y1="1038" x2="1394.2" y2="1094"
+              stroke="#ffffff"
+              stroke-width="2.4"
+              stroke-dasharray="4 3"
+              opacity="0"
+            />
+
+            <!-- Perdido River Glowing Dividing Line (Exact GPS) -->
+            <path
+              id="perdido-river-path"
+              d="M 1334.6 1034 C 1334.9 1045, 1335.8 1058, 1336.4 1074"
+              fill="none"
+              stroke="#38bdf8"
+              stroke-width="3.6"
+              stroke-linecap="round"
+              filter="url(#glow-cyan)"
+              opacity="0"
+            />
+
+            <!-- Burning Rebellion Border (1810) -->
+            <path
+              id="rebel-fire-border"
+              d="M 1252.7 1049.4 L 1334.6 1049.4 L 1336.4 1068.4 L 1253.8 1064.0"
+              fill="none"
+              stroke="#ff5722"
+              stroke-width="3.0"
+              stroke-linecap="round"
+              filter="url(#glow-fire)"
+              opacity="0"
+            />
+
+            <!-- Curved White Annotation Arrow pointing to Panhandle (Scene 10) -->
+            <path
+              id="panhandle-arrow"
+              d="M 1371 1126 Q 1373 1102 1371 1082"
+              fill="none"
+              stroke="#ffffff"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              opacity="0"
+            />
+            <polygon id="panhandle-arrowhead" points="1371,1077 1366,1086 1376,1086" fill="#ffffff" opacity="0" />
+
+            <!-- Danger Radar Pin (1803 Dispute & 1810 Rebellion) -->
+            <g id="radar-dispute" transform="translate(1312, 1058)" opacity="0">
+              <circle id="radar-dispute-r1" r="12" fill="none" stroke="#ff3b30" stroke-width="2.2" />
+              <circle id="radar-dispute-r2" r="20" fill="none" stroke="#ff3b30" stroke-width="1.4" />
+              <circle r="4.5" fill="#ff3b30" stroke="#ffffff" stroke-width="1.4" />
+            </g>
+
+            <!-- ==================== GEO-ANCHORED LABELS (NON-OVERLAPPING) ==================== -->
+            <g id="geo-labels" font-family="Montserrat, sans-serif" font-weight="900" text-anchor="middle">
+              <text id="lbl-alabama" x="1353" y="1024" font-size="12.5" fill="#ffffff" stroke="#000000" stroke-width="2.4" paint-order="stroke" opacity="0">ALABAMA</text>
+              <text id="lbl-florida" x="1468" y="1136" font-size="13" fill="#ffffff" stroke="#000000" stroke-width="2.4" paint-order="stroke" opacity="0">FLORIDA</text>
+              <text id="lbl-panhandle" x="1371" y="1142" font-size="10.5" fill="#ffd600" stroke="#000000" stroke-width="2.2" paint-order="stroke" opacity="0">PANHANDLE</text>
+              <text id="lbl-west-fl" x="1316" y="1091" font-size="9.5" fill="#ffffff" stroke="#000000" stroke-width="2" paint-order="stroke" opacity="0">WEST FLORIDA</text>
+              <text id="lbl-east-fl" x="1474" y="1136" font-size="10" fill="#ffffff" stroke="#000000" stroke-width="2" paint-order="stroke" opacity="0">EAST FLORIDA</text>
+              <text id="lbl-louisiana" x="1075" y="765" font-size="30" fill="#ffffff" stroke="#091833" stroke-width="6.5" paint-order="stroke" opacity="0">LOUISIANA PURCHASE</text>
+              <text id="lbl-perdido" x="1335" y="1024" font-size="8.5" fill="#7dd3fc" stroke="#000000" stroke-width="1.8" paint-order="stroke" opacity="0">PERDIDO RIVER</text>
+            </g>
+
+            <!-- ==================== LIVING FLAGS / COUNTRYBALLS ==================== -->
+            <!-- Alabama Countryball -->
+            <g id="cb-alabama" transform="translate(1353, 982)" opacity="0">
+              <circle r="15" fill="#ffffff" stroke="#0b132b" stroke-width="2" />
+              <line x1="-10" y1="-10" x2="10" y2="10" stroke="#c62828" stroke-width="4" stroke-linecap="round" />
+              <line x1="10" y1="-10" x2="-10" y2="10" stroke="#c62828" stroke-width="4" stroke-linecap="round" />
+              <circle r="15" fill="none" stroke="#ffffff" stroke-width="1.2" />
+              <ellipse cx="-4.8" cy="-1.8" rx="3" ry="3.8" fill="#ffffff" stroke="#0b132b" stroke-width="1.1" />
+              <ellipse cx="4.8" cy="-1.8" rx="3" ry="3.8" fill="#ffffff" stroke="#0b132b" stroke-width="1.1" />
+              <circle cx="-4.8" cy="-1.0" r="1.3" fill="#0b132b" />
+              <circle cx="4.8" cy="-1.0" r="1.3" fill="#0b132b" />
+              <path d="M -8 -7 L -2.5 -4.8 M 8 -7 L 2.5 -4.8" stroke="#0b132b" stroke-width="1.5" stroke-linecap="round" />
+              <g id="cb-alabama-q" transform="translate(16, -16)" opacity="0">
+                <circle r="8" fill="#ffffff" stroke="#0b132b" stroke-width="1.4" />
+                <text x="0" y="3.2" text-anchor="middle" font-size="10" font-weight="900" fill="#e53935">?</text>
+              </g>
+            </g>
+
+            <!-- Florida Sunglasses Countryball -->
+            <g id="cb-florida" transform="translate(1425, 1085)" opacity="0">
+              <circle r="15" fill="#ffffff" stroke="#0b132b" stroke-width="2" />
+              <line x1="-10" y1="-10" x2="10" y2="10" stroke="#d32f2f" stroke-width="3.6" stroke-linecap="round" />
+              <line x1="10" y1="-10" x2="-10" y2="10" stroke="#d32f2f" stroke-width="3.6" stroke-linecap="round" />
+              <circle r="5" fill="#ffd600" stroke="#15803d" stroke-width="1.1" />
+              <rect x="-10.5" y="-5.8" width="9" height="5.4" rx="1.8" fill="#0f172a" stroke="#ffffff" stroke-width="0.9" />
+              <rect x="1.5" y="-5.8" width="9" height="5.4" rx="1.8" fill="#0f172a" stroke="#ffffff" stroke-width="0.9" />
+              <line x1="-1.5" y1="-3" x2="1.5" y2="-3" stroke="#0f172a" stroke-width="1.6" />
+              <path d="M -3.5 5.2 Q 0 8.6 4.5 4.8" fill="none" stroke="#0b132b" stroke-width="1.5" stroke-linecap="round" />
+            </g>
+
+            <!-- Britain Countryball (Top Hat + Monocle) -->
+            <g id="cb-britain" transform="translate(1490, 1045)" opacity="0">
+              <circle r="16" fill="url(#britain-pattern)" stroke="#0b132b" stroke-width="2" />
+              <rect x="-12" y="-20" width="24" height="3.6" rx="1.4" fill="#111827" stroke="#ffffff" stroke-width="0.8" />
+              <rect x="-8" y="-31" width="16" height="12" rx="1.4" fill="#111827" stroke="#ffffff" stroke-width="0.8" />
+              <rect x="-8" y="-23" width="16" height="2.6" fill="#e53935" />
+              <ellipse cx="-4.8" cy="-1.8" rx="3" ry="3.8" fill="#ffffff" stroke="#0b132b" stroke-width="1.1" />
+              <ellipse cx="4.8" cy="-1.8" rx="3.4" ry="4" fill="#ffffff" stroke="#ffd600" stroke-width="1.6" />
+              <circle cx="-4.8" cy="-1.8" r="1.3" fill="#0b132b" />
+              <circle cx="4.8" cy="-1.8" r="1.3" fill="#0b132b" />
+            </g>
+
+            <!-- Spain Countryball (Crown) -->
+            <g id="cb-spain" transform="translate(1435, 1085)" opacity="0">
+              <circle r="16" fill="#ffd600" stroke="#0b132b" stroke-width="2" />
+              <path d="M -14.8 -6.2 A 16 16 0 0 1 14.8 -6.2 Z" fill="#e53935" />
+              <path d="M -14.8 6.2 A 16 16 0 0 0 14.8 6.2 Z" fill="#e53935" />
+              <polygon points="-8,-15 -5.5,-23 0,-18 5.5,-23 8,-15" fill="#ffd600" stroke="#7c2d12" stroke-width="1.1" />
+              <ellipse cx="-4.8" cy="-1.2" rx="3" ry="3.8" fill="#ffffff" stroke="#0b132b" stroke-width="1.1" />
+              <ellipse cx="4.8" cy="-1.2" rx="3" ry="3.8" fill="#ffffff" stroke="#0b132b" stroke-width="1.1" />
+              <circle cx="-4.8" cy="-1.2" r="1.3" fill="#0b132b" />
+              <circle cx="4.8" cy="-1.2" r="1.3" fill="#0b132b" />
+            </g>
+
+            <!-- USA Countryball (Aviator Shades) -->
+            <g id="cb-usa" transform="translate(1075, 855)" opacity="0">
+              <circle r="24" fill="#ffffff" stroke="#0b132b" stroke-width="2.6" />
+              <rect x="-22" y="-13" width="44" height="4.4" fill="#dc2626" />
+              <rect x="-23" y="-4.4" width="46" height="4.4" fill="#dc2626" />
+              <rect x="-22" y="4.4" width="44" height="4.4" fill="#dc2626" />
+              <rect x="-16" y="13" width="32" height="4.4" fill="#dc2626" />
+              <path d="M -23 -2 A 24 24 0 0 1 0 -24 L 0 -2 Z" fill="#1d4ed8" />
+              <circle r="24" fill="none" stroke="#ffffff" stroke-width="1.6" />
+              <rect x="-15" y="-6.5" width="13" height="7.6" rx="2.5" fill="#0f172a" stroke="#ffffff" stroke-width="1.1" />
+              <rect x="2" y="-6.5" width="13" height="7.6" rx="2.5" fill="#0f172a" stroke="#ffffff" stroke-width="1.1" />
+              <line x1="-2" y1="-2.8" x2="2" y2="-2.8" stroke="#0f172a" stroke-width="2.2" />
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Map Mood Overlays -->
+      <div id="mood-parchment" class="layer"></div>
+      <div id="mood-parchment-paper" class="layer"></div>
+      <div id="mood-blueprint" class="layer"></div>
+      <div id="mood-dark-matte" class="layer"></div>
+      <div id="tactical-grid" class="layer"></div>
+    </div>
+
+    <!-- ==================== 3D SHADED GLOBE LAYER (SCENE 11 — Y: 410..1170) ==================== -->
+    <div id="globe-layer" class="layer">
+      <svg id="globe-stars" viewBox="0 0 1080 1920"></svg>
+      <div id="globe-camera">
+        <div id="globe-sphere">
+          <div id="globe-map-inner">
+            <div id="globe-esri-z5" class="tile-grid" style="width: 2304px; height: 1792px;"></div>
+            <svg id="globe-svg" viewBox="0 0 2304 1792">
+              <polygon
+                points="1321.0,940.8 1379.9,941.1 1389.7,999.5 1396.3,1015.7 1393.8,1049.4 1334.6,1049.4 1336.4,1068.4 1316.6,1069.8 1314.8,1025.7 1323.2,943.9"
+                fill="#10b981"
+                fill-opacity="0.74"
+                stroke="#ffffff"
+                stroke-width="3"
+              />
+              <polygon
+                points="1334.6,1049.4 1393.8,1049.4 1397.0,1057.1 1457.0,1060.8 1474.3,1057.1 1480.2,1086.3 1495.0,1117.5 1506.9,1158.6 1501.9,1197.9 1482.5,1200.4 1466.6,1173.9 1447.3,1138.1 1445.0,1103.3 1417.7,1074.5 1394.2,1083.2 1379.0,1071.9 1359.6,1065.8 1336.4,1068.4"
+                fill="#ffd600"
+                fill-opacity="0.94"
+                stroke="#ffffff"
+                stroke-width="3.4"
+                filter="url(#glow-gold)"
+              />
+              <g id="globe-pin-fl" transform="translate(1375, 1066)">
+                <circle id="globe-pin-ring" r="24" fill="none" stroke="#ffd600" stroke-width="5" />
+                <circle r="9" fill="#ffd600" stroke="#ffffff" stroke-width="2.8" />
+              </g>
+            </svg>
+          </div>
+          <div id="globe-shading"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="vignette" class="layer"></div>
+
+    <!-- ==================== HUD OVERLAYS (STRICTLY NON-OVERLAPPING, Y: 195 - 1310) ==================== -->
+    <div id="hud-layer" class="layer">
+      <!-- Scene 1 -->
+      <div id="s1-top-pill" class="badge-pill badge-green">ALABAMA'S LOST COASTLINE</div>
+      <div id="s1-why-pill" class="badge-pill badge-gold">WHY DOES FLORIDA OWN IT?</div>
+
+      <!-- Scene 2 -->
+      <div id="s2-title" class="badge-pill badge-red">3 REASONS IT HAPPENED</div>
+      <div id="s2-cards-col">
+        <div id="s2-card-1" class="pillar-card">
+          <div class="pillar-icon" style="background: #b91c1c;">
+            <svg viewBox="0 0 64 64" width="54" height="54">
+              <path d="M14 50 L48 16 M42 14 L50 14 L50 22" stroke="#ffd600" stroke-width="5" stroke-linecap="round" fill="none" />
+              <path d="M50 50 L16 16 M22 14 L14 14 L14 22" stroke="#ffffff" stroke-width="5" stroke-linecap="round" fill="none" />
+            </svg>
+          </div>
+          <div>
+            <div class="pillar-main">RIVAL EMPIRES</div>
+            <div class="pillar-sub">BRITAIN VS. SPAIN VS. AMERICA</div>
+          </div>
+        </div>
+        <div id="s2-card-2" class="pillar-card">
+          <div class="pillar-icon" style="background: #0284c7;">
+            <svg viewBox="0 0 64 64" width="54" height="54">
+              <path d="M12 24 Q 24 14, 32 24 T 52 24" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" />
+              <path d="M12 40 Q 24 30, 32 40 T 52 40" fill="none" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div>
+            <div class="pillar-main">A DISPUTED RIVER</div>
+            <div class="pillar-sub">THE PERDIDO RIVER BORDER</div>
+          </div>
+        </div>
+        <div id="s2-card-3" class="pillar-card">
+          <div class="pillar-icon" style="background: #d97706;">
+            <svg viewBox="0 0 64 64" width="54" height="54">
+              <rect x="14" y="10" width="36" height="44" rx="4" fill="#fef3c7" stroke="#ffffff" stroke-width="3" />
+              <line x1="22" y1="22" x2="42" y2="22" stroke="#78350f" stroke-width="4" stroke-linecap="round" />
+              <line x1="22" y1="32" x2="42" y2="32" stroke="#78350f" stroke-width="4" stroke-linecap="round" />
+              <circle cx="38" cy="44" r="6" fill="#e53935" />
+            </svg>
+          </div>
+          <div>
+            <div class="pillar-main">A HISTORIC TREATY</div>
+            <div class="pillar-sub">CHANGED AMERICA'S MAP FOREVER</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scene 3 & 4 -->
+      <div id="s3-year" class="serif-year">1763</div>
+      <div id="s3-sub-pill" class="badge-pill badge-blue">BRITAIN SPLITS FLORIDA IN TWO</div>
+
+      <div id="s4-year" class="serif-year">1783</div>
+      <div id="s4-sub-pill" class="badge-pill badge-red">SPAIN REGAINS CONTROL</div>
+      <div id="s4-stamp" class="rubber-stamp">RECLAIMED</div>
+
+      <!-- Scene 5 -->
+      <div id="s5-year" class="serif-year">1803</div>
+      <div id="s5-sub-pill" class="badge-pill badge-cyan">LOUISIANA PURCHASE</div>
+      <div id="s5-dispute-pill" class="badge-pill badge-red">MAJOR BORDER DISPUTE!</div>
+
+      <!-- Scene 6 -->
+      <div id="s6-river-pill" class="badge-pill badge-cyan">THE PERDIDO RIVER</div>
+      <div id="s6-split-row">
+        <div id="s6-west-box" class="dir-box" style="background: rgba(2, 132, 199, 0.92);">← WEST: US CONTROLLED</div>
+        <div id="s6-east-box" class="dir-box" style="background: rgba(229, 57, 53, 0.92);">EAST: SPANISH FLORIDA →</div>
+      </div>
+
+      <!-- Scene 7 -->
+      <div id="s7-rebel-pill" class="badge-pill badge-red">1810 • WEST FLORIDA REBELLION</div>
+      <div id="s7-expand-pill" class="badge-pill badge-cyan">US EXPANDS EASTWARD</div>
+
+      <!-- Scene 8 -->
+      <div id="s8-date-pill" class="badge-pill badge-gold">FEB 22, 1819</div>
+      <div id="s8-treaty-card">
+        <div id="s8-treaty-title">ADAMS-ONÍS TREATY</div>
+        <div id="s8-treaty-body">SPAIN TRANSFERS FLORIDA TO THE UNITED STATES</div>
+        <svg id="s8-sig-svg" viewBox="0 0 420 68" width="420" height="68">
+          <line x1="20" y1="54" x2="185" y2="54" stroke="#7c5827" stroke-width="3" />
+          <line x1="235" y1="54" x2="400" y2="54" stroke="#7c5827" stroke-width="3" />
+          <path id="sig-path-1" d="M 32 44 C 48 14, 66 52, 82 28 C 98 12, 114 44, 132 32 C 148 22, 162 38, 174 30" fill="none" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round" />
+          <path id="sig-path-2" d="M 248 42 C 266 18, 282 50, 302 24 C 320 10, 340 46, 358 30 C 372 20, 384 40, 392 28" fill="none" stroke="#7f1d1d" stroke-width="4.5" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div id="s8-stamp" class="rubber-stamp">SIGNED</div>
+      <div id="s8-effect-pill" class="badge-pill badge-green">TREATY EFFECTIVE • 1821</div>
+
+      <!-- Scene 9 -->
+      <div id="s9-state-pill" class="badge-pill badge-green">ALABAMA • <span id="s9-counter">22</span>ND STATE</div>
+      <div id="s9-sub-pill" class="badge-pill badge-red">DEC 1819 • FLORIDA STILL SPANISH</div>
+
+      <!-- Scene 10 -->
+      <div id="s10-timeline">
+        <div class="tl-node">
+          <div id="tl-dot-1" class="tl-dot"></div>
+          <div id="tl-yr-1" class="tl-year">1819</div>
+          <div class="tl-label">ALABAMA STATE</div>
+        </div>
+        <div class="tl-node">
+          <div id="tl-dot-2" class="tl-dot"></div>
+          <div id="tl-yr-2" class="tl-year">1822</div>
+          <div class="tl-label">FL US TERRITORY</div>
+        </div>
+        <div class="tl-node">
+          <div id="tl-dot-3" class="tl-dot"></div>
+          <div id="tl-yr-3" class="tl-year">1845</div>
+          <div class="tl-label">FLORIDA STATE</div>
+        </div>
+      </div>
+      <div id="s10-panhandle-pill" class="badge-pill badge-gold">DISTINCTIVE PANHANDLE LOCKED</div>
+
+      <!-- Scene 11 -->
+      <div id="s11-grid">
+        <div id="sum-1" class="sum-pill">COLONIAL RIVALRY</div>
+        <div id="sum-2" class="sum-pill">DISPUTED RIVERS</div>
+        <div id="sum-3" class="sum-pill">TERRITORIAL CLAIMS</div>
+        <div id="sum-4" class="sum-pill">POLITICAL DECISIONS</div>
+      </div>
+      <div id="s11-verdict-row">
+        <div class="verdict-box" style="background: #ffd600; color: #0b132b;">FLORIDA ✓</div>
+        <div class="verdict-box" style="background: #e53935; color: #ffffff;">ALABAMA ✗</div>
+      </div>
+
+      <!-- Subtitle Safe Zone Guide (Preview Only) -->
+      <div id="subtitle-safe-guide">RESERVED SUBTITLE SAFE ZONE<br />(Y: 1400px – 1840px • 100% CLEAN FOR CAPCUT)</div>
+    </div>
+  </div>
+
+  <!-- Interactive Mobile/Browser Preview Controls -->
+  <div id="preview-bar">
+    <button id="btn-play">▶ Play</button>
+    <input id="time-slider" type="range" min="0" max="99.5" step="0.033" value="0" />
+    <span id="time-label">00.00s</span>
+    <button id="btn-guide" class="alt">Subtitle Zone</button>
+  </div>
+
+  <script>
+    const DURATION = 99.5;
+    const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile";
+
+    // Build Pre-Loaded Multi-Resolution ESRI Satellite Tile Grids Synchronously (Networkidle waits for all!)
+    function buildTileGrid(containerId, z, txMin, txMax, tyMin, tyMax, tileDrawSize) {
+      const box = document.getElementById(containerId);
+      const frag = document.createDocumentFragment();
+      for (let ty = tyMin; ty <= tyMax; ty++) {
+        for (let tx = txMin; tx <= txMax; tx++) {
+          const img = document.createElement("img");
+          img.src = `${ESRI}/${z}/${ty}/${tx}`;
+          img.style.left = `${(tx - txMin) * tileDrawSize}px`;
+          img.style.top = `${(ty - tyMin) * tileDrawSize}px`;
+          img.style.width = `${tileDrawSize + 0.5}px`;
+          img.style.height = `${tileDrawSize + 0.5}px`;
+          img.decoding = "sync";
+          img.alt = "";
+          frag.appendChild(img);
+        }
+      }
+      box.appendChild(frag);
+    }
+
+    // z=5 North America + Atlantic Base (9x7 = 63 tiles, 2304x1792px)
+    buildTileGrid("esri-z5", 5, 3, 11, 9, 15, 256);
+    // z=7 Southeast US & Florida High-Res Patch (8x8 = 64 tiles, 2048x2048 native -> 512x512 on base)
+    buildTileGrid("esri-z7", 7, 30, 37, 49, 56, 64);
+    // z=9 Gulf Coast & Perdido River Ultra-HD Micro-Patch (8x6 = 48 tiles, 2048x1536 native -> 128x96 on base)
+    buildTileGrid("esri-z9", 9, 129, 136, 207, 212, 16);
+    // Globe Sphere z=5 Base (reuses browser-cached z=5 tiles instantly)
+    buildTileGrid("globe-esri-z5", 5, 3, 11, 9, 15, 256);
+
+    // Exact SFX Timeline (Placed 65ms - 100ms BEFORE visual peaks)
+    window.SFX_EVENTS = [
+      { time: 0.05, file: "assets/sfx/dragon-studio-whoosh-cinematic-376875.mp3", volume: 0.72 },
+      { time: 0.65, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.85 },
+      { time: 3.95, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.88 },
+      { time: 5.35, file: "assets/sfx/dragon-studio-whoosh-cinematic-376875.mp3", volume: 0.74 },
+      { time: 7.45, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.88 },
+      { time: 8.65, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.88 },
+      { time: 10.10, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.90 },
+      { time: 13.20, file: "assets/sfx/dragon-studio-whoosh-cinematic-376875.mp3", volume: 0.75 },
+      { time: 15.18, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.84 },
+      { time: 17.90, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.84 },
+      { time: 18.95, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.84 },
+      { time: 20.25, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.85 },
+      { time: 21.75, file: "assets/sfx/dragon-studio-whoosh-cinematic-376875.mp3", volume: 0.72 },
+      { time: 22.30, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.92 },
+      { time: 24.95, file: "assets/sfx/dragon-studio-whoosh-cinematic-376875.mp3", volume: 0.76 },
+      { time: 27.30, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.86 },
+      { time: 29.45, file: "assets/sfx/mixkit-classic-alarm-995.wav", volume: 0.34 },
+      { time: 32.80, file: "assets/sfx/dragon-studio-whoosh-cinematic-376875.mp3", volume: 0.75 },
+      { time: 34.70, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.85 },
+      { time: 37.90, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.82 },
+      { time: 39.15, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.82 },
+      { time: 40.65, file: "assets/sfx/dragon-studio-whoosh-cinematic-376875.mp3", volume: 0.72 },
+      { time: 42.75, file: "assets/sfx/mixkit-classic-alarm-995.wav", volume: 0.34 },
+      { time: 46.70, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.84 },
+      { time: 49.30, file: "assets/sfx/dragon-studio-whoosh-cinematic-376875.mp3", volume: 0.75 },
+      { time: 55.35, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.92 },
+      { time: 61.20, file: "assets/sfx/mixkit-bike-magical-bell-591.wav", volume: 0.82 },
+      { time: 62.65, file: "assets/sfx/dragon-studio-whoosh-cinematic-376875.mp3", volume: 0.75 },
+      { time: 66.45, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.86 },
+      { time: 68.20, file: "assets/sfx/mixkit-bike-magical-bell-591.wav", volume: 0.78 },
+      { time: 75.30, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.85 },
+      { time: 77.85, file: "assets/sfx/mixkit-bike-magical-bell-591.wav", volume: 0.84 },
+      { time: 81.75, file: "assets/sfx/dragon-studio-whoosh-cinematic-376875.mp3", volume: 0.72 },
+      { time: 84.35, file: "assets/sfx/dragon-studio-whoosh-cinematic-376875.mp3", volume: 0.78 },
+      { time: 89.35, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.82 },
+      { time: 90.75, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.82 },
+      { time: 91.50, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.82 },
+      { time: 92.80, file: "assets/sfx/mixkit-hard-pop-click-2364.wav", volume: 0.84 },
+      { time: 97.15, file: "assets/sfx/mixkit-bike-magical-bell-591.wav", volume: 0.88 }
+    ];
+
+    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+    const easeInOut = (t) => {
+      const x = clamp(t);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    };
+    const easeBack = (t) => {
+      const c1 = 1.70158, c3 = c1 + 1, x = clamp(t);
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
+    const seg = (t, s, e) => clamp((t - s) / (e - s));
+    const el = (id) => document.getElementById(id);
+
+    // Deterministic Starfield for 3D Globe
+    (function initStars() {
+      const svg = el("globe-stars");
+      let html = "";
+      for (let i = 0; i < 72; i++) {
+        const sx = ((i * 197 + 43) % 1040) + 20;
+        const sy = ((i * 313 + 71) % 1480) + 20;
+        const r = (i % 3 === 0) ? 2.2 : 1.3;
+        const op = (0.28 + (i % 5) * 0.12).toFixed(2);
+        html += `<circle cx="${sx}" cy="${sy}" r="${r}" fill="#ffffff" opacity="${op}" />`;
+      }
+      svg.innerHTML = html;
+    })();
+
+    const flatMapLayer = el("flat-map-layer");
+    const flatTiltWrap = el("flat-tilt-wrap");
+    const flatCamera = el("flat-camera");
+    const mapTilesWrap = el("map-tiles-wrap");
+    const moodParchment = el("mood-parchment");
+    const moodParchmentPaper = el("mood-parchment-paper");
+    const moodBlueprint = el("mood-blueprint");
+    const moodDarkMatte = el("mood-dark-matte");
+    const tacticalGrid = el("tactical-grid");
+    const globeLayer = el("globe-layer");
+    const globeMapInner = el("globe-map-inner");
+    const globePinRing = el("globe-pin-ring");
+
+    const perdidoPath = el("perdido-river-path");
+    const perdidoLen = perdidoPath.getTotalLength();
+    perdidoPath.style.strokeDasharray = perdidoLen;
+
+    const coastlineGlow = el("coastline-glow");
+    const coastLen = coastlineGlow.getTotalLength();
+    coastlineGlow.style.strokeDasharray = coastLen;
+
+    const sig1 = el("sig-path-1");
+    const sig1Len = sig1.getTotalLength();
+    sig1.style.strokeDasharray = sig1Len;
+
+    const sig2 = el("sig-path-2");
+    const sig2Len = sig2.getTotalLength();
+    sig2.style.strokeDasharray = sig2Len;
+
+    function microShake(t, hitTime, dur = 0.22, amp = 7) {
+      if (t < hitTime || t > hitTime + dur) return { dx: 0, dy: 0 };
+      const p = (t - hitTime) / dur;
+      const decay = 1 - p;
+      return {
+        dx: Math.sin(p * 38) * amp * decay,
+        dy: Math.cos(p * 44) * amp * 0.7 * decay
+      };
+    }
+
+    function setFlatCam(mx, my, scale, sx = 540, sy = 770, shake = { dx: 0, dy: 0 }) {
+      const tx = sx - mx * scale + shake.dx;
+      const ty = sy - my * scale + shake.dy;
+      flatCamera.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+    }
+
+    function showPop(node, t, inS, inE, outS, outE, baseT = "translate(-50%, 0)") {
+      if (t < inS || t > outE) { node.style.opacity = 0; return; }
+      const pIn = easeBack(seg(t, inS, inE));
+      const pOut = 1 - easeOut(seg(t, outS, outE));
+      const op = Math.min(seg(t, inS, inS + 0.14), pOut);
+      const sc = lerp(0.76, 1.0, pIn);
+      node.style.opacity = clamp(op).toFixed(3);
+      node.style.transform = `${baseT} scale(${sc.toFixed(4)})`;
+    }
+
+    function showStamp(node, t, hitS, outS, outE, angle = -8) {
+      if (t < hitS || t > outE) { node.style.opacity = 0; return; }
+      const pIn = easeOut(seg(t, hitS, hitS + 0.16));
+      const pOut = 1 - easeOut(seg(t, outS, outE));
+      const sc = lerp(2.15, 1.0, pIn);
+      node.style.opacity = clamp(Math.min(seg(t, hitS, hitS + 0.08), pOut)).toFixed(3);
+      node.style.transform = `translate(-50%, -50%) rotate(${angle}deg) scale(${sc.toFixed(4)})`;
+    }
+
+    function showPolyFlash(node, t, inS, outS, outE, targetFill, maxOp = 0.74) {
+      if (t < inS || t > outE) {
+        node.setAttribute("fill-opacity", "0");
+        node.setAttribute("stroke-opacity", "0");
+        return;
+      }
+      const flashP = seg(t, inS, inS + 0.16);
+      const fadeOut = 1 - easeOut(seg(t, outS, outE));
+      const isFlash = t < inS + 0.14;
+      node.setAttribute("fill", isFlash ? "#ffffff" : targetFill);
+      const op = isFlash ? lerp(0.92, maxOp, flashP) : maxOp * fadeOut;
+      node.setAttribute("fill-opacity", clamp(op).toFixed(3));
+      node.setAttribute("stroke-opacity", clamp(fadeOut).toFixed(3));
+    }
+
+    function showCountryball(node, t, inS, outS, outE, x, y, bobAmp = 2.0, scaleMul = 1.0) {
+      if (t < inS || t > outE) { node.setAttribute("opacity", "0"); return; }
+      const pIn = easeBack(seg(t, inS, inS + 0.35));
+      const pOut = 1 - easeOut(seg(t, outS, outE));
+      const bob = Math.sin(t * 4.5) * bobAmp;
+      const sc = lerp(0.2, scaleMul, pIn) * lerp(0.85, 1.0, pOut);
+      node.setAttribute("opacity", clamp(Math.min(seg(t, inS, inS + 0.15), pOut)).toFixed(3));
+      node.setAttribute("transform", `translate(${x.toFixed(1)}, ${(y + bob).toFixed(1)}) scale(${sc.toFixed(3)})`);
+    }
+
+    function seekTo(t) {
+      t = clamp(t, 0, DURATION);
+
+      // ==================== 1. LAYER CROSSFADE (FLAT vs 3D GLOBE) ====================
+      const globeOp = t >= 84.4 ? easeInOut(seg(t, 84.4, 86.0)) : 0;
+      globeLayer.style.opacity = globeOp.toFixed(3);
+      flatMapLayer.style.opacity = (1 - globeOp).toFixed(3);
+
+      // ==================== 2. MAP MOOD MIXING ====================
+      const parchA = (t >= 13.0 && t <= 32.9) ? Math.min(easeInOut(seg(t, 13.0, 13.7)), 1 - seg(t, 32.2, 32.9)) : 0;
+      const parchB = (t >= 49.1 && t <= 62.6) ? Math.min(easeInOut(seg(t, 49.1, 49.8)), 1 - seg(t, 61.9, 62.6)) : 0;
+      const parchOp = Math.max(parchA, parchB);
+
+      const blueOp = (t >= 32.6 && t <= 40.8) ? Math.min(easeInOut(seg(t, 32.6, 33.3)), 1 - seg(t, 40.1, 40.8)) : 0;
+      const darkOp = (t >= 5.2 && t <= 13.2) ? Math.min(easeInOut(seg(t, 5.2, 5.9)), 1 - seg(t, 12.5, 13.2)) : 0;
+
+      moodParchment.style.opacity = parchOp.toFixed(3);
+      moodParchmentPaper.style.opacity = parchOp.toFixed(3);
+      moodBlueprint.style.opacity = blueOp.toFixed(3);
+      moodDarkMatte.style.opacity = darkOp.toFixed(3);
+      tacticalGrid.style.opacity = (darkOp * 0.9).toFixed(3);
+
+      const sepiaAmt = (parchOp * 0.62).toFixed(3);
+      const satAmt = (1.06 - parchOp * 0.35 - darkOp * 0.45).toFixed(3);
+      mapTilesWrap.style.filter = `sepia(${sepiaAmt}) saturate(${satAmt}) contrast(1.05)`;
+
+      // ==================== 3. CONTINUOUS KINETIC CAMERA (NEVER STATIC, ZERO CUTOFF) ====================
+      const driftX = Math.sin(t * 0.7) * 3.5;
+      const driftY = Math.cos(t * 0.55) * 2.5;
+      let mx = 1365, my = 1040, sc = 5.0, tiltX = 0;
+
+      if (t < 5.3) {
+        const p = easeInOut(seg(t, 0, 5.3));
+        mx = lerp(1345, 1388, p);
+        my = lerp(1015, 1052, p);
+        sc = lerp(5.8, 4.9, p);
+      } else if (t < 13.1) {
+        const p = easeInOut(seg(t, 5.3, 13.1));
+        const pTilt = easeInOut(seg(t, 5.3, 6.2)) * (1 - easeInOut(seg(t, 12.2, 13.1)));
+        mx = lerp(1388, 1410, p);
+        my = lerp(1052, 1020, p);
+        sc = lerp(4.9, 3.8, p);
+        tiltX = 20 * pTilt;
+      } else if (t < 20.0) {
+        if (t < 15.8) {
+          const p = easeInOut(seg(t, 13.1, 15.8));
+          mx = lerp(1520, 1385, p);
+          my = lerp(1020, 1075, p);
+          sc = lerp(2.8, 4.4, p);
+        } else {
+          const p = easeInOut(seg(t, 15.8, 20.0));
+          mx = lerp(1385, 1365, p);
+          my = lerp(1075, 1068, p);
+          sc = lerp(4.4, 4.8, p);
+        }
+      } else if (t < 24.9) {
+        const p = easeInOut(seg(t, 20.0, 24.9));
+        mx = lerp(1365, 1392, p);
+        my = lerp(1068, 1082, p);
+        sc = lerp(4.8, 4.3, p);
+      } else if (t < 32.8) {
+        if (t < 27.6) {
+          const p = easeInOut(seg(t, 24.9, 27.6));
+          mx = lerp(1392, 1140, p);
+          my = lerp(1082, 865, p);
+          sc = lerp(4.3, 1.55, p);
+        } else {
+          const p = easeInOut(seg(t, 27.6, 32.8));
+          mx = lerp(1140, 1215, p);
+          my = lerp(865, 915, p);
+          sc = lerp(1.55, 1.85, p);
+        }
+      } else if (t < 40.6) {
+        if (t < 34.4) {
+          const p = easeInOut(seg(t, 32.8, 34.4));
+          mx = lerp(1215, 1335, p);
+          my = lerp(915, 1058, p);
+          sc = lerp(1.85, 7.6, p);
+        } else {
+          const p = easeInOut(seg(t, 34.4, 40.6));
+          mx = lerp(1335, 1344, p);
+          my = lerp(1058, 1062, p);
+          sc = lerp(7.6, 8.6, p);
+        }
+      } else if (t < 49.2) {
+        const p = easeInOut(seg(t, 40.6, 49.2));
+        mx = lerp(1305, 1345, p);
+        my = lerp(1060, 1062, p);
+        sc = lerp(6.2, 5.6, p);
+      } else if (t < 62.5) {
+        const p = easeInOut(seg(t, 49.2, 62.5));
+        mx = lerp(1345, 1415, p);
+        my = lerp(1062, 1095, p);
+        sc = lerp(5.6, 4.1, p);
+      } else if (t < 72.2) {
+        if (t < 64.4) {
+          const p = easeInOut(seg(t, 62.5, 64.4));
+          mx = lerp(1415, 1358, p);
+          my = lerp(1095, 1020, p);
+          sc = lerp(4.1, 5.6, p);
+        } else {
+          const p = easeInOut(seg(t, 64.4, 72.2));
+          mx = lerp(1358, 1372, p);
+          my = lerp(1020, 1038, p);
+          sc = lerp(5.6, 5.1, p);
+        }
+      } else if (t < 84.5) {
+        const p = easeInOut(seg(t, 72.2, 84.5));
+        mx = lerp(1372, 1396, p);
+        my = lerp(1038, 1072, p);
+        sc = lerp(5.1, 4.4, p);
+      } else {
+        const p = easeInOut(seg(t, 84.5, 99.5));
+        mx = lerp(1396, 1350, p);
+        my = lerp(1072, 1040, p);
+        sc = lerp(4.4, 3.6, p);
+      }
+
+      const sh1 = microShake(t, 7.50, 0.18, 6);
+      const sh2 = microShake(t, 8.70, 0.18, 6);
+      const sh3 = microShake(t, 10.15, 0.18, 7);
+      const sh4 = microShake(t, 22.35, 0.24, 9);
+      const sh5 = microShake(t, 55.40, 0.24, 9);
+      const shake = {
+        dx: sh1.dx + sh2.dx + sh3.dx + sh4.dx + sh5.dx,
+        dy: sh1.dy + sh2.dy + sh3.dy + sh4.dy + sh5.dy
+      };
+
+      setFlatCam(mx + driftX, my + driftY, sc, 540, 770, shake);
+      flatTiltWrap.style.transform = `rotateX(${tiltX.toFixed(2)}deg)`;
+
+      // ==================== 4. SCENE-BY-SCENE ANIMATIONS ====================
+      const pulse = (t * 1.45) % 1;
+
+      // --- SCENE 1 (0.00 - 5.30s): HOOK ---
+      showPop(el("s1-top-pill"), t, 0.45, 0.90, 4.75, 5.20);
+      showPop(el("s1-why-pill"), t, 3.35, 3.85, 4.85, 5.25);
+
+      const s1AlActive = t >= 0.18 && t <= 5.30;
+      const s9AlActive = t >= 62.6 && t <= 84.6;
+      if (s1AlActive) showPolyFlash(el("poly-alabama"), t, 0.20, 4.90, 5.30, "#10b981", 0.72);
+      else if (s9AlActive) showPolyFlash(el("poly-alabama"), t, 63.0, 84.0, 84.6, "#10b981", 0.72);
+      else showPolyFlash(el("poly-alabama"), t, 999, 999, 999, "#10b981", 0);
+
+      if (t >= 3.80 && t <= 5.30) {
+        showPolyFlash(el("poly-panhandle"), t, 3.90, 4.90, 5.30, "#ffd600", 0.88);
+      } else if (t >= 80.5 && t <= 84.6) {
+        showPolyFlash(el("poly-panhandle"), t, 81.2, 84.0, 84.6, "#ffd600", 0.92);
+      } else {
+        showPolyFlash(el("poly-panhandle"), t, 999, 999, 999, "#ffd600", 0);
+      }
+
+      const coastActive = (t >= 1.15 && t <= 5.25) || (t >= 80.5 && t <= 84.6);
+      if (coastActive) {
+        const cp = t < 10 ? easeOut(seg(t, 1.15, 2.2)) : easeOut(seg(t, 80.5, 82.0));
+        coastlineGlow.setAttribute("opacity", "1");
+        coastlineGlow.style.strokeDashoffset = ((1 - cp) * coastLen).toFixed(1);
+      } else {
+        coastlineGlow.setAttribute("opacity", "0");
+      }
+
+      el("lbl-alabama").setAttribute("opacity", (s1AlActive || s9AlActive) ? "0.95" : "0");
+      el("lbl-florida").setAttribute("opacity", ((t >= 3.9 && t <= 5.25) || (t >= 73.0 && t <= 84.6)) ? "0.95" : "0");
+
+      // --- SCENE 2 (5.30 - 13.10s): 3 SLAM PILLARS ---
+      showPop(el("s2-title"), t, 5.45, 5.90, 12.50, 13.00);
+      el("s2-cards-col").style.opacity = (t >= 5.5 && t <= 13.05) ? 1 : 0;
+      const slamCard = (id, start) => {
+        const node = el(id);
+        if (t < start || t > 13.05) { node.style.opacity = 0; return; }
+        const pIn = easeBack(seg(t, start, start + 0.30));
+        const pOut = 1 - easeOut(seg(t, 12.55, 13.05));
+        const yOff = lerp(-120, 0, clamp(seg(t, start, start + 0.22)));
+        node.style.opacity = clamp(Math.min(seg(t, start, start + 0.1), pOut)).toFixed(3);
+        node.style.transform = `translate3d(0, ${yOff.toFixed(1)}px, 0) scale(${lerp(1.16, 1.0, pIn).toFixed(4)})`;
+      };
+      slamCard("s2-card-1", 7.48);
+      slamCard("s2-card-2", 8.68);
+      slamCard("s2-card-3", 10.12);
+
+      // --- SCENE 3 (13.10 - 20.00s): 1763 BRITAIN SPLITS FLORIDA ---
+      showPop(el("s3-year"), t, 13.35, 13.85, 19.50, 19.95);
+      showPop(el("s3-sub-pill"), t, 15.20, 15.65, 19.50, 19.95);
+
+      const s34Active = t >= 14.8 && t <= 24.95;
+      const isSpainReclaim = t >= 21.75;
+      if (s34Active) {
+        const wfColor = isSpainReclaim ? "url(#spain-stripes)" : "#1e88e5";
+        const efColor = isSpainReclaim ? "url(#spain-stripes)" : "#3b82f6";
+        showPolyFlash(el("poly-west-fl"), t, 18.85, 24.45, 24.95, wfColor, 0.78);
+        showPolyFlash(el("poly-east-fl"), t, 15.25, 24.45, 24.95, efColor, 0.78);
+      } else if (t >= 25.0 && t <= 49.2) {
+        showPolyFlash(el("poly-west-fl"), t, 25.0, 48.6, 49.2, "#e53935", 0.62);
+        showPolyFlash(el("poly-east-fl"), t, 25.0, 48.6, 49.2, "#e53935", 0.68);
+      } else {
+        showPolyFlash(el("poly-west-fl"), t, 999, 999, 999, "#1e88e5", 0);
+        showPolyFlash(el("poly-east-fl"), t, 999, 999, 999, "#3b82f6", 0);
+      }
+
+      el("apalachicola-split").setAttribute("opacity", (t >= 17.1 && t <= 20.1) ? "1" : "0");
+      el("lbl-east-fl").setAttribute("opacity", (t >= 17.9 && t <= 20.1) ? "1" : "0");
+      el("lbl-west-fl").setAttribute("opacity", ((t >= 18.9 && t <= 20.1) || (t >= 44.5 && t <= 49.0)) ? "1" : "0");
+
+      // --- SCENE 4 (20.00 - 24.90s): 1783 SPAIN RECLAIMS ---
+      showPop(el("s4-year"), t, 20.25, 20.75, 24.45, 24.88);
+      showPop(el("s4-sub-pill"), t, 21.65, 22.10, 24.45, 24.88);
+      showStamp(el("s4-stamp"), t, 22.32, 24.40, 24.85, -7);
+
+      // --- SCENE 5 (24.90 - 32.80s): 1803 LOUISIANA PURCHASE & DISPUTE ---
+      showPop(el("s5-year"), t, 25.25, 25.75, 32.30, 32.75);
+      showPop(el("s5-sub-pill"), t, 27.15, 27.60, 32.30, 32.75);
+      showPop(el("s5-dispute-pill"), t, 29.35, 29.85, 32.35, 32.78);
+      showPolyFlash(el("poly-louisiana"), t, 27.20, 32.25, 32.80, "#29b6f6", 0.62);
+      el("lbl-louisiana").setAttribute("opacity", (t >= 27.4 && t <= 32.5) ? "0.95" : "0");
+
+      const radarOn = (t >= 29.4 && t <= 32.75) || (t >= 42.5 && t <= 48.8);
+      el("radar-dispute").setAttribute("opacity", radarOn ? "1" : "0");
+      if (radarOn) {
+        el("radar-dispute-r1").setAttribute("r", lerp(5, 22, pulse).toFixed(1));
+        el("radar-dispute-r1").setAttribute("stroke-opacity", (1 - pulse).toFixed(2));
+        const p2 = (pulse + 0.5) % 1;
+        el("radar-dispute-r2").setAttribute("r", lerp(5, 22, p2).toFixed(1));
+        el("radar-dispute-r2").setAttribute("stroke-opacity", (1 - p2).toFixed(2));
+      }
+
+      // --- SCENE 6 (32.80 - 40.60s): PERDIDO RIVER BLUEPRINT ---
+      showPop(el("s6-river-pill"), t, 33.00, 33.50, 40.10, 40.55);
+      const riverVis = t >= 33.1 && t <= 49.0;
+      if (riverVis) {
+        const rp = easeInOut(seg(t, 33.1, 35.0));
+        perdidoPath.setAttribute("opacity", "1");
+        perdidoPath.style.strokeDashoffset = ((1 - rp) * perdidoLen).toFixed(1);
+      } else {
+        perdidoPath.setAttribute("opacity", "0");
+      }
+      el("lbl-perdido").setAttribute("opacity", (t >= 33.6 && t <= 40.5) ? "1" : "0");
+      el("s6-split-row").style.opacity = (t >= 36.2 && t <= 40.6) ? 1 : 0;
+      showPop(el("s6-west-box"), t, 36.40, 36.90, 40.10, 40.55, "");
+      showPop(el("s6-east-box"), t, 38.60, 39.10, 40.10, 40.55, "");
+
+      // --- SCENE 7 (40.60 - 49.20s): 1810 REBELLION ---
+      showPop(el("s7-rebel-pill"), t, 40.80, 41.30, 48.70, 49.15);
+      showPop(el("s7-expand-pill"), t, 45.80, 46.30, 48.70, 49.15);
+      if (t >= 42.5 && t <= 48.9) {
+        const flicker = 0.72 + Math.sin(t * 28) * 0.25;
+        el("rebel-fire-border").setAttribute("opacity", flicker.toFixed(2));
+      } else {
+        el("rebel-fire-border").setAttribute("opacity", "0");
+      }
+      showPolyFlash(el("poly-west-rebel"), t, 46.20, 48.70, 49.20, "#29b6f6", 0.80);
+
+      // --- SCENE 8 (49.20 - 62.50s): ADAMS-ONIS TREATY ---
+      showPop(el("s8-date-pill"), t, 50.80, 51.35, 62.00, 62.45);
+      showPop(el("s8-treaty-card"), t, 53.30, 53.85, 61.95, 62.45, "");
+      const s1p = easeInOut(seg(t, 54.0, 54.8));
+      const s2p = easeInOut(seg(t, 54.5, 55.3));
+      sig1.style.strokeDashoffset = ((1 - s1p) * sig1Len).toFixed(1);
+      sig2.style.strokeDashoffset = ((1 - s2p) * sig2Len).toFixed(1);
+      showStamp(el("s8-stamp"), t, 55.38, 61.85, 62.35, -7);
+      showPop(el("s8-effect-pill"), t, 59.90, 60.45, 62.05, 62.48);
+
+      if (t >= 57.4 && t <= 62.5) {
+        showPolyFlash(el("poly-florida"), t, 57.6, 62.0, 62.5, "#29b6f6", 0.76);
+      } else if (t >= 72.3 && t <= 84.6) {
+        const flCol = t < 77.6 ? "#29b6f6" : "#ffd600";
+        showPolyFlash(el("poly-florida"), t, 73.2, 84.0, 84.6, flCol, 0.82);
+      } else {
+        showPolyFlash(el("poly-florida"), t, 999, 999, 999, "#ffd600", 0);
+      }
+
+      // --- SCENE 9 (62.50 - 72.20s): ALABAMA 22ND STATE ---
+      showPop(el("s9-state-pill"), t, 64.90, 65.45, 71.75, 72.18);
+      if (t >= 64.9 && t <= 72.2) {
+        const cnt = Math.round(lerp(1, 22, easeOut(seg(t, 65.1, 66.8))));
+        el("s9-counter").textContent = String(cnt);
+      }
+      showPop(el("s9-sub-pill"), t, 69.25, 69.75, 71.75, 72.18);
+      showPolyFlash(el("poly-fl-spain-stripes"), t, 69.30, 71.80, 72.25, "url(#spain-stripes)", 0.84);
+
+      // --- SCENE 10 (72.20 - 84.40s): TIMELINE & PANHANDLE LOCK ---
+      showPop(el("s10-timeline"), t, 72.40, 72.90, 83.90, 84.40, "");
+      const setTl = (idx, active) => {
+        el(`tl-dot-${idx}`).style.background = active ? "#ffd600" : "#334155";
+        el(`tl-dot-${idx}`).style.boxShadow = active ? "0 0 18px #ffd600" : "none";
+        el(`tl-yr-${idx}`).style.color = active ? "#ffd600" : "#94a3b8";
+      };
+      setTl(1, t >= 72.5);
+      setTl(2, t >= 75.2);
+      setTl(3, t >= 77.7);
+
+      const arrOp = (t >= 81.4 && t <= 84.4) ? easeOut(seg(t, 81.4, 82.0)) : 0;
+      el("panhandle-arrow").setAttribute("opacity", arrOp.toFixed(3));
+      el("panhandle-arrowhead").setAttribute("opacity", arrOp.toFixed(3));
+      el("lbl-panhandle").setAttribute("opacity", arrOp.toFixed(3));
+      showPop(el("s10-panhandle-pill"), t, 81.20, 81.75, 83.95, 84.45);
+
+      // --- LIVING COUNTRYBALLS CHOREOGRAPHY (ZERO OVERLAP WITH LABELS) ---
+      if (t >= 0.5 && t <= 5.25) {
+        showCountryball(el("cb-alabama"), t, 0.5, 4.85, 5.25, 1353, 982, 2.0, 0.95);
+        el("cb-alabama-q").setAttribute("opacity", (t >= 2.6 && t <= 5.0) ? "1" : "0");
+      } else if (t >= 63.0 && t <= 72.1) {
+        showCountryball(el("cb-alabama"), t, 63.2, 71.7, 72.1, 1353, 982, 1.8, 0.95);
+        el("cb-alabama-q").setAttribute("opacity", (t >= 69.5 && t <= 72.0) ? "1" : "0");
+      } else {
+        el("cb-alabama").setAttribute("opacity", "0");
+      }
+
+      if (t >= 3.85 && t <= 5.25) {
+        showCountryball(el("cb-florida"), t, 3.85, 4.85, 5.25, 1418, 1084, 2.0, 0.92);
+      } else if (t >= 78.2 && t <= 84.4) {
+        showCountryball(el("cb-florida"), t, 78.2, 83.9, 84.4, 1442, 1088, 2.2, 1.0);
+      } else {
+        el("cb-florida").setAttribute("opacity", "0");
+      }
+
+      if (t >= 14.8 && t <= 22.8) {
+        const bx = t < 20.2 ? lerp(1520, 1440, easeOut(seg(t, 14.8, 16.4))) : lerp(1440, 1545, easeInOut(seg(t, 20.5, 22.4)));
+        showCountryball(el("cb-britain"), t, 14.8, 22.2, 22.8, bx, 1045, 2.2, 1.05);
+      } else {
+        el("cb-britain").setAttribute("opacity", "0");
+      }
+
+      if (t >= 21.0 && t <= 24.85) {
+        showCountryball(el("cb-spain"), t, 21.0, 24.4, 24.85, 1438, 1088, 2.2, 1.05);
+      } else if (t >= 28.4 && t <= 32.75) {
+        showCountryball(el("cb-spain"), t, 28.4, 32.3, 32.75, 1432, 1095, 2.6, 1.6);
+      } else if (t >= 69.3 && t <= 72.1) {
+        showCountryball(el("cb-spain"), t, 69.3, 71.7, 72.1, 1425, 1086, 1.8, 0.94);
+      } else {
+        el("cb-spain").setAttribute("opacity", "0");
+      }
+
+      if (t >= 27.2 && t <= 32.75) {
+        showCountryball(el("cb-usa"), t, 27.2, 32.3, 32.75, 1075, 865, 2.8, 1.65);
+      } else {
+        el("cb-usa").setAttribute("opacity", "0");
+      }
+
+      // --- SCENE 11 (84.40 - 99.50s): CONTINUOUSLY ROTATING 3D GLOBE + SUMMARY + VERDICT ---
+      if (t >= 84.4) {
+        const p11 = easeInOut(seg(t, 84.4, 99.5));
+        const gmx = lerp(1435, 1345, p11);
+        const gmy = lerp(1080, 1030, p11);
+        const gsc = lerp(1.06, 0.84, p11);
+        const gtx = 380 - gmx * gsc;
+        const gty = 380 - gmy * gsc;
+        globeMapInner.style.transform = `translate3d(${gtx.toFixed(2)}px, ${gty.toFixed(2)}px, 0) scale(${gsc.toFixed(4)})`;
+        globePinRing.setAttribute("r", lerp(10, 42, pulse).toFixed(1));
+        globePinRing.setAttribute("stroke-opacity", (1 - pulse).toFixed(2));
+      }
+
+      el("s11-grid").style.opacity = (t >= 88.8 && t <= 99.6) ? 1 : 0;
+      showPop(el("sum-1"), t, 89.30, 89.75, 99.45, 99.60, "");
+      showPop(el("sum-2"), t, 90.70, 91.15, 99.45, 99.60, "");
+      showPop(el("sum-3"), t, 91.45, 91.90, 99.45, 99.60, "");
+      showPop(el("sum-4"), t, 92.75, 93.20, 99.45, 99.60, "");
+
+      showPop(el("s11-verdict-row"), t, 94.80, 95.40, 99.45, 99.60, "");
+    }
+
+    window.seekTo = seekTo;
+
+    const isRender = new URLSearchParams(window.location.search).get("render") === "1";
+    if (isRender) {
+      document.body.classList.add("render-mode");
+    } else {
+      function fitPreview() {
+        const scale = Math.min((window.innerWidth - 16) / 1080, (window.innerHeight - 92) / 1920);
+        el("viewport-shell").style.transform = `scale(${scale.toFixed(4)})`;
+      }
+      window.addEventListener("resize", fitPreview);
+      fitPreview();
+
+      let playing = false, curTime = 0, lastTs = 0;
+      const slider = el("time-slider");
+      const label = el("time-label");
+      const btnPlay = el("btn-play");
+      const guide = el("subtitle-safe-guide");
+      const updateUI = (t) => {
+        slider.value = t.toFixed(3);
+        label.textContent = `${t.toFixed(2)}s`;
+      };
+      function tick(ts) {
+        if (!playing) return;
+        if (!lastTs) lastTs = ts;
+        curTime += (ts - lastTs) / 1000;
+        lastTs = ts;
+        if (curTime > DURATION) curTime = 0;
+        seekTo(curTime);
+        updateUI(curTime);
+        requestAnimationFrame(tick);
+      }
+      btnPlay.onclick = () => {
+        playing = !playing;
+        btnPlay.textContent = playing ? "⏸ Pause" : "▶ Play";
+        lastTs = 0;
+        if (playing) requestAnimationFrame(tick);
+      };
+      slider.oninput = (e) => {
+        curTime = parseFloat(e.target.value);
+        seekTo(curTime);
+        updateUI(curTime);
+      };
+      el("btn-guide").onclick = () => {
+        guide.style.display = guide.style.display === "flex" ? "none" : "flex";
+      };
+    }
+
+    seekTo(0);
+  </script>
+</body>
+</html>
